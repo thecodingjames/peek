@@ -64,7 +64,7 @@ export default class RequestModel extends VestModel {
 
   get text() {
     return ( async () => {
-      const { body, boundary } = await this.bodyModel.forFetch
+      const { body, boundary } = await this.bodyModel.text
 
       let text = ''
 
@@ -88,14 +88,15 @@ export default class RequestModel extends VestModel {
 
   get fetchOptions() {
     return (async () => {
-      const { body, boundary } = await this.bodyModel.forFetch
-      const headers = this.headersModel.forFetch(boundary)
+      const body = await this.bodyModel.forFetch
+      const headers = this.headersModel.forFetch()
 
       return {
         url: this.parsedUrl?.toString() ?? '',
         method: this.method,
         headers,
         body: this.preventBody ? null : body,
+        isMultipart: this.bodyModel.isMultipart,
       }
     })()
   }

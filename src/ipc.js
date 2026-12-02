@@ -1,7 +1,35 @@
 const { app, shell, ipcMain } = require('electron')
 
 function registerHttp() {
-  ipcMain.handle('http', async (_, { url, ...options }) => {
+  ipcMain.handle('http', async (_, { url, isMultipart, ...options }) => {
+
+    if (isMultipart) {
+
+      const contentTypeKey = Object.keys(options.headers).find( k => k.toLowerCase() == 'content-type' )
+      if (contentTypeKey) {
+        delete options.headers[contentTypeKey]
+      } else {
+        // force user to explicit multipart/form-data in UI
+        options.headers['content-type'] = null
+      }
+
+      const form = Object.keys(options.body).reduce( (formData, key) => {
+        const value = options.body[key]
+        let content = undefined
+
+        if (value.mode == 'file') {
+          content = new File([value.content], value.filename, { type: value.type })
+        } else {
+          content = value.content ?? ''
+        }
+
+        formData.append(key, content)
+
+        return formData
+      }, new FormData())
+
+      options.body = form
+    }
 
     try {
       const response = await fetch(url, options)

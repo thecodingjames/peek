@@ -35,7 +35,11 @@ export default class BodyModel extends KeyValueModel {
     }
   }
 
-  get forFetch() {
+  get isMultipart() {
+    return (this.mode?.encoding ?? '') == 'multipart'
+  }
+
+  computedBody(multipart = () => {}) {
     return (async () => {
       if (this.active) {
         const body = await ({
@@ -44,11 +48,9 @@ export default class BodyModel extends KeyValueModel {
           },
 
           keyValue: async () => {
-            const actives = this.actives
-
             return await {
               urlencoded: async () => {
-                const data = actives.reduce( (data, {key, value}) => {
+                const data = this.actives.reduce( (data, {key, value}) => {
                   data.append(key, value.content)
                   return data
                 }, new URLSearchParams())
@@ -57,38 +59,67 @@ export default class BodyModel extends KeyValueModel {
               },
 
               multipart: async () => {
-                const form = actives.reduce( (formData, {key, value}) => {
-                  let content = null
-
-                  if (value.mode == 'file' && value.content) {
-                    content = new File([value.content], value.filename, { type: value.type })
-                  } else {
-                    content = value.content ?? ''
-                  }
-
-                  formData.append(key, content)
-
-                  return formData
-                }, new FormData())
-
-                return (await new Response(form).text()).trim()
+                return await multipart()
               },
             }[this.mode.encoding]()
           },
         }[this.mode.name])()
 
-        let boundary = null
-        if (this.mode.encoding == 'multipart') {
-          boundary = body.split('\n')[0]?.trim()?.substring(2)
-        }
-
-        return {
-          body,
-          boundary,
-        }
+        return body
       } else {
-        return { body: null }
+        return null
       }
+    })()
+  }
+
+  get forFetch() {
+    return (async () => {
+      return await this.computedBody(
+        async () => {
+          const form = this.actives.reduce( (data, {key, value}) => {
+            if (value) {
+              data[key] = Vue.toRaw(value)
+            }
+
+            return data
+          }, { })
+
+          return form
+        }
+      )
+    })()
+  }
+
+  get text() {
+    return (async () => {
+      const body = await this.computedBody(
+        async () => {
+          const form = this.actives.reduce( (formData, {key, value}) => {
+            let content = undefined
+
+            if (value.mode == 'file' && value.content) {
+              content = new File([value.content], value.filename, { type: value.type })
+            } else {
+              content = value.content ?? ''
+            }
+
+            formData.append(key, content)
+
+            return formData
+          }, new FormData())
+
+          return (await new Response(form).text()).trim()
+      })
+
+      const result = {
+        body,
+      }
+
+      if (this.active && this.mode.encoding == 'multipart') {
+        result.boundary = body.split('\n')[0]?.trim()?.substring(2)
+      }
+
+      return result
     })()
   }
 
