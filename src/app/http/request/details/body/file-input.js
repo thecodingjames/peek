@@ -21,19 +21,15 @@ export default {
       this.$refs.picker.click()
     },
 
-    handleFileSelect(event) {
+    async handleFileSelect(event) {
       const file = event.target.files[0]
-      const reader = new FileReader()
+      const bytes = await file.arrayBuffer()
 
-      reader.addEventListener("load", () => {
-        this.$emit('update:modelValue',  {
-          content: reader.result,
-          filename: file.name,
-          type: file.type,
-        })
+      this.$emit('update:modelValue',  {
+        content: bytes,
+        filename: file.name,
+        type: file.type,
       })
-
-      reader.readAsText(file)
     },
 
     handleClear() {

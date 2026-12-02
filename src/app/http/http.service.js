@@ -16,9 +16,9 @@ export default class Http {
 
     const start = Date.now()
 
-    const options = await request.fetchOptions
+    const options = Vue.toRaw(await request.fetchOptions)
 
-    const { error, ...result } = await window.electron.http(raw({
+    const { error, ...result } = await window.electron.http(({
       ...options,
       redirect,
     }))
