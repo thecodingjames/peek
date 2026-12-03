@@ -47,7 +47,13 @@ export default class Http {
       if (error) {
         let message = 'unknown'
 
-        if (error.message.includes('getaddrinfo ENOTFOUND')) {
+        const hostErrors =  [
+          'EHOSTUNREACH',
+          'getaddrinfo ',
+          'ENOTFOUND'
+        ]
+
+        if (hostErrors.some(errorTag => error.message.includes(errorTag))) {
           message = 'host'
         } else if (error.message.includes('Invalid status code')) {
           message = 'status'
