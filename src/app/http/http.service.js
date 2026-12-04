@@ -47,15 +47,16 @@ export default class Http {
       if (error) {
         let message = 'unknown'
 
-        const hostErrors =  [
-          'EHOSTUNREACH',
-          'getaddrinfo ',
-          'ENOTFOUND'
-        ]
-
-        if (hostErrors.some(errorTag => error.message.includes(errorTag))) {
+        if (
+          error.extras.code == 'EHOSTUNREACH'
+          || error.extras.code == 'ENOTFOUND'
+          || error.message.includes('getaddrinfo')
+        ) {
           message = 'host'
-        } else if (error.message.includes('Invalid status code')) {
+        } else if (
+          error.message.includes('Invalid status code')
+          || error.message.includes('Invalid response status')
+        ) {
           message = 'status'
         } else if (error.extras.code == 'ECONNREFUSED') {
           message = 'connection'
