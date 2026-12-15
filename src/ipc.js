@@ -3,7 +3,7 @@ const { app, shell, ipcMain } = require('electron')
 function registerHttp() {
   ipcMain.handle('http', async (_, { url, isMultipart, ...options }) => {
 
-    if (isMultipart) {
+    if (options.body && isMultipart) {
 
       const contentTypeKey = Object.keys(options.headers).find( k => k.toLowerCase() == 'content-type' )
       if (contentTypeKey) {
