@@ -96,7 +96,7 @@ export default class RequestModel extends VestModel {
         method: this.method,
         headers,
         body: this.preventBody ? null : body,
-        isMultipart: this.bodyModel.isMultipart,
+        isMultipart: this.bodyModel.active && this.bodyModel.isMultipart,
       }
     })()
   }
